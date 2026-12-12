@@ -1,0 +1,218 @@
+import { ChevronDown, Cpu, Folder, GitBranch, History, Play, RotateCw, Settings2, Square, Download, ExternalLink, FolderOpen } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { useApp } from '../store/app'
+import { invoke } from '../lib/api'
+import { useT } from '../lib/i18n'
+import { Logo, Menu } from './ui'
+
+export function AiChip() {
+  const status = useApp((s) => s.aiStatus)
+  const openSettings = useApp((s) => s.openSettings)
+  const tone = !status ? 'not_configured' : status.reachable ? 'working' : 'error'
+  const label = !status ? 'Checking Ollama…' : status.reachable ? 'Ollama · local' : 'Ollama offline'
+  return (
+    <button className="chip" style={{ cursor: 'pointer' }} title={status?.error ?? (status?.version ? `Ollama ${status.version}` : '')} onClick={() => openSettings('models')}>
+      <span className={`dot ${tone}`} />
+      {label}
+    </button>
+  )
+}
+
+export function ModelPicker({ compact = false }: { compact?: boolean }) {
+  const models = useApp((s) => s.models)
+  const current = useApp((s) => s.currentModel())
+  const setModel = useApp((s) => s.setModel)
+  const openSettings = useApp((s) => s.openSettings)
+  const refresh = useApp((s) => s.refreshModels)
+  const chatModels = models.filter((m) => !m.capabilities.embedding)
+  return (
+    <Menu
+      align="end"
+      width={300}
+      trigger={(toggle) => (
+        <button
+          className={`btn gh ${compact ? 'sm' : ''}`}
+          onClick={() => {
+            void refresh()
+            toggle()
+          }}
+          data-testid="model-picker"
+        >
+          <Cpu className="i" />
+          <span style={{ color: current ? 'var(--tx)' : 'var(--fa)' }} className="mono">
+            {current ?? 'Choose a model'}
+          </span>
+          <ChevronDown className="i" />
+        </button>
+      )}
+    >
+      {(close) => (
+        <>
+          {chatModels.length === 0 && <div className="fa" style={{ padding: 8, fontSize: 12 }}>No local models found. Is Ollama running?</div>}
+          {chatModels.map((m) => (
+            <button
+              key={m.id}
+              onClick={() => {
+                void setModel(m.name)
+                close()
+              }}
+            >
+              <span className="mono" style={{ flex: 1 }}>{m.name}</span>
+              {m.capabilities.tools && <span className="chip">tools</span>}
+              {m.name === current && <span className="t-accent">●</span>}
+            </button>
+          ))}
+          <div style={{ borderTop: '1px solid var(--bd)', margin: '4px 0' }} />
+          <button
+            onClick={() => {
+              openSettings('models')
+              close()
+            }}
+          >
+            <Download className="i" /> Manage models
+          </button>
+        </>
+      )}
+    </Menu>
+  )
+}
+
+export function HeaderBar({ children }: { children?: ReactNode }) {
+  const setScreen = useApp((s) => s.setScreen)
+  const projectId = useApp((s) => s.projectId)
+  const closeProject = useApp((s) => s.closeProject)
+  return (
+    <header style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 44, padding: '4px 10px', background: 'var(--s1)', borderBottom: '1px solid var(--bd)', flex: 'none' }}>
+      <button
+        className="row"
+        style={{ gap: 8, paddingInlineEnd: 6, background: 'none', border: 0, color: 'inherit', cursor: 'pointer', font: 'inherit' }}
+        onClick={() => (projectId ? closeProject() : setScreen('projects'))}
+        aria-label="All projects"
+      >
+        <Logo />
+        <span style={{ fontWeight: 600, letterSpacing: '0.08em', fontSize: 13 }}>KAIIDE</span>
+      </button>
+      <div className="sep" />
+      {children}
+    </header>
+  )
+}
+
+export function WorkspaceHeader() {
+  const t = useT()
+  const project = useApp((s) => s.projects.find((p) => p.id === s.projectId))
+  const projects = useApp((s) => s.projects)
+  const openProject = useApp((s) => s.openProject)
+  const closeProject = useApp((s) => s.closeProject)
+  const processes = useApp((s) => s.processes)
+  const git = useApp((s) => s.git)
+  const checkpoints = useApp((s) => s.checkpoints)
+  const setSection = useApp((s) => s.setSection)
+  const openSettings = useApp((s) => s.openSettings)
+  const run = useApp((s) => s.run)
+  const analysis = useApp((s) => s.analysis)
+  const server = [...processes].reverse().find((p) => p.kind !== 'command')
+  const live = server && ['running', 'starting', 'installing'].includes(server.status) ? server : null
+  if (!project) return null
+  const start = async (): Promise<void> => {
+    if (analysis?.devCommand?.needsInstall) {
+      setSection('preview')
+      return
+    }
+    await run(invoke('runtime:start', { projectId: project.id }))
+    setSection('preview')
+  }
+  return (
+    <HeaderBar>
+      <Menu
+        trigger={(toggle) => (
+          <button className="btn gh" onClick={toggle} data-testid="project-switcher">
+            <Folder className="i" />
+            <span style={{ color: 'var(--tx)' }}>{project.name}</span>
+            <ChevronDown className="i" />
+          </button>
+        )}
+      >
+        {(close) => (
+          <>
+            {projects
+              .filter((p) => !p.archived)
+              .slice(0, 12)
+              .map((p) => (
+                <button
+                  key={p.id}
+                  onClick={() => {
+                    close()
+                    if (p.id !== project.id) void openProject(p.id)
+                  }}
+                >
+                  <Folder className="i" />
+                  <span style={{ flex: 1 }}>{p.name}</span>
+                  {p.id === project.id && <span className="t-accent">●</span>}
+                </button>
+              ))}
+            <div style={{ borderTop: '1px solid var(--bd)', margin: '4px 0' }} />
+            <button
+              onClick={() => {
+                close()
+                void invoke('app:openProjectWindow', { projectId: project.id })
+              }}
+            >
+              <ExternalLink className="i" /> Open in a new window
+            </button>
+            <button
+              onClick={() => {
+                close()
+                void invoke('app:showInFolder', { projectId: project.id })
+              }}
+            >
+              <FolderOpen className="i" /> Show in folder
+            </button>
+            <button
+              onClick={() => {
+                close()
+                closeProject()
+              }}
+            >
+              <Folder className="i" /> {t('All projects')}
+            </button>
+          </>
+        )}
+      </Menu>
+      <span className="chip" data-testid="runtime-chip">
+        <span className={`dot ${live?.status === 'running' ? 'working' : live ? 'in_progress' : 'not_configured'}`} />
+        {live?.status === 'running' ? `${t('Running')} · ${live.url?.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : live ? 'Starting…' : t('Not running')}
+      </span>
+      <div className="sep" />
+      {git?.isRepo ? (
+        <span className="btn gh" style={{ cursor: 'default' }}>
+          <GitBranch className="i" />
+          <span style={{ color: 'var(--tx)' }}>{git.branch ?? 'detached'}</span>
+          {git.changedFiles.length > 0 && <span className="fa">· {git.changedFiles.length} uncommitted</span>}
+        </span>
+      ) : (
+        <span className="fa" style={{ fontSize: 12, paddingInline: 6 }}>No version history</span>
+      )}
+      <button className="btn gh" onClick={() => setSection('overview')} title={t('Checkpoints')}>
+        <History className="i" />
+        {checkpoints.length} {(checkpoints.length === 1 ? t('Checkpoint') : t('Checkpoints')).toLowerCase()}
+      </button>
+      <div style={{ flex: 1 }} />
+      <ModelPicker />
+      <AiChip />
+      <div className="sep" />
+      <button className="btn gh ib" aria-label={t('Run')} title={t('Run')} onClick={() => void start()} disabled={Boolean(live)}>
+        <Play className="i" />
+      </button>
+      <button className="btn gh ib" aria-label={t('Stop')} title={t('Stop')} disabled={!live} onClick={() => live && void run(invoke('runtime:stop', { processId: live.id }))}>
+        <Square className="i" />
+      </button>
+      <button className="btn gh ib" aria-label={t('Restart')} title={t('Restart')} disabled={!live} onClick={() => void run(invoke('runtime:restart', { projectId: project.id }))}>
+        <RotateCw className="i" />
+      </button>
+      <button className="btn gh ib" aria-label={t('Settings')} title={t('Settings')} onClick={() => openSettings()}>
+        <Settings2 className="i" />
+      </button>
+    </HeaderBar>
+  )
+}
