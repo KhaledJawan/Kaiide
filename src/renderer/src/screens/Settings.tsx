@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Cpu, Eye, Globe, Plug, ShieldCheck, Server, MonitorSmartphone, Brain, Keyboard, SlidersHorizontal, ChevronLeft, RefreshCw, Download, Trash2, Plus, Server as ServerIcon, X } from 'lucide-react'
+import { Cpu, Eye, Globe, Plug, ShieldCheck, Server, MonitorSmartphone, Brain, Keyboard, SlidersHorizontal, ChevronLeft, RefreshCw, Download, Trash2, Plus, Server as ServerIcon, X, Cloud } from 'lucide-react'
 import type { AppSettings, HardwareSnapshot, ModelSuggestion, PermissionDecision, PermissionLevel, ProviderConfig, ToolchainInfo } from '@shared/types'
 import { useApp, type SettingsTab } from '../store/app'
 import { invoke } from '../lib/api'
-import { bytes } from '../lib/format'
+import { bytes, modelLabel } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { HeaderBar } from '../components/Header'
 import { Modal, NotImplemented, Panel, Spinner } from '../components/ui'
@@ -133,10 +133,11 @@ function ModelsTab() {
   const activePulls = Object.values(pulls).filter((p) => !p.done)
   const shownSuggestions = suggestions.filter((s) => !installedNames.has(s.name) && (filter === 'all' || s.kind === filter || (filter === 'code' && s.kind === 'code')))
   const chatModels = models.filter((m) => !m.capabilities.embedding)
+  const allModels = useApp((s) => s.allModels)
 
   return (
     <div style={{ maxWidth: 1100, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <H title="AI models">Local models run on this computer through Ollama. Nothing leaves it unless you add a remote provider below.</H>
+      <H title="AI models">Choose where the AI runs: on this computer with Ollama (free and private), or in the cloud with ChatGPT, Claude or Gemini using your own API key. Pick the model for each chat from the model menu.</H>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.2fr)', gap: 14 }}>
         <Panel title={<><ServerIcon className="i" /><b>Ollama {status?.version ?? ''}</b></>} extra={<span className="chip"><span className={`dot ${status?.reachable ? 'working' : status ? 'error' : 'not_configured'}`} />{status?.reachable ? 'LIVE · Connected' : status ? 'Not reachable' : 'Checking'}</span>}>
           <div style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -311,15 +312,21 @@ function ModelsTab() {
           </table>
         </Panel>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <Panel title={<><Cloud className="i" /><b>Cloud AI</b><span className="chip sim">Optional · your own API key</span></>}>
+            <div className="fa" style={{ padding: '10px 12px 0', fontSize: 12.5 }}>
+              Use ChatGPT, Claude or Gemini instead of a local model. You pay the provider for what you use. Keys are stored in your system keychain, and project files are only sent once you allow it below.
+            </div>
+            {settings.providers.filter((p) => CLOUD_KINDS.includes(p.kind)).map((p) => <CloudProviderCard key={p.id} p={p} />)}
+          </Panel>
           <Panel title={<b>Model per mode</b>}>
             {(['ask', 'plan', 'build', 'review'] as const).map((mode) => (
               <div key={mode} className="li">
                 <span style={{ width: 70, textTransform: 'capitalize' }}>{mode}</span>
                 <div className="field mono" style={{ flex: 1 }}>
                   <select value={settings.modelPerMode[mode] ?? ''} onChange={(e) => void update({ modelPerMode: { ...settings.modelPerMode, [mode]: e.target.value || undefined } as AppSettings['modelPerMode'] })}>
-                    <option value="">Default ({settings.defaultModel ?? 'none'})</option>
-                    {chatModels.map((m) => (
-                      <option key={m.id} value={m.name}>{m.name}</option>
+                    <option value="">Default ({modelLabel(settings.defaultModel) || 'none'})</option>
+                    {allModels.map((m) => (
+                      <option key={m.id} value={m.ref}>{m.providerId === 'ollama' ? m.name : `${m.name} · ${m.providerId}`}</option>
                     ))}
                   </select>
                 </div>
@@ -338,8 +345,8 @@ function ModelsTab() {
             </div>
           </Panel>
           <Panel title={<><b>Other providers</b><span className="chip sim">Optional</span></>} extra={<button className="btn sm" onClick={() => setAddProvider(true)}><Plus className="i" /> Add</button>}>
-            {settings.providers.filter((p) => p.id !== 'ollama').length === 0 && <div className="fa" style={{ padding: 12, fontSize: 12.5 }}>LM Studio, llama.cpp server, a personal AI server or a cloud endpoint with an OpenAI-compatible API. Never required.</div>}
-            {settings.providers.filter((p) => p.id !== 'ollama').map((p) => <ProviderRow key={p.id} p={p} />)}
+            {settings.providers.filter((p) => p.kind === 'openai-compatible').length === 0 && <div className="fa" style={{ padding: 12, fontSize: 12.5 }}>LM Studio, llama.cpp server, a personal AI server or another endpoint with an OpenAI-compatible API. Never required.</div>}
+            {settings.providers.filter((p) => p.kind === 'openai-compatible').map((p) => <ProviderRow key={p.id} p={p} />)}
           </Panel>
         </div>
       </div>
@@ -393,6 +400,75 @@ function ProviderRow({ p }: { p: ProviderConfig }) {
         <label className="row" style={{ fontSize: 12.5 }}>
           <input type="checkbox" checked={p.allowProjectContext} onChange={(e) => void update({ providers: settings.providers.map((x) => (x.id === p.id ? { ...x, allowProjectContext: e.target.checked } : x)) })} />
           Allow sending project files to this remote provider
+        </label>
+      )}
+    </div>
+  )
+}
+
+const CLOUD_KINDS: ProviderConfig['kind'][] = ['openai', 'anthropic', 'gemini']
+const KEY_PAGES: Record<string, string> = {
+  openai: 'https://platform.openai.com/api-keys',
+  anthropic: 'https://platform.claude.com/settings/keys',
+  gemini: 'https://aistudio.google.com/apikey'
+}
+
+function CloudProviderCard({ p }: { p: ProviderConfig }) {
+  const [settings, update] = useSettings()
+  const run = useApp((s) => s.run)
+  const refreshModels = useApp((s) => s.refreshModels)
+  const [key, setKey] = useState('')
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const test = async (): Promise<void> => {
+    setBusy(true)
+    const st = await run(invoke('ai:testConnection', { providerId: p.id }))
+    setBusy(false)
+    if (st) setStatus({ ok: st.reachable, text: st.reachable ? 'Connected. The key works.' : st.error ?? 'Not reachable' })
+    void refreshModels()
+  }
+  const save = async (): Promise<void> => {
+    if (!key.trim()) return
+    const ok = await run(invoke('settings:setApiKey', { providerId: p.id, apiKey: key.trim() }))
+    setKey('')
+    if (ok) await test()
+  }
+  const remove = async (): Promise<void> => {
+    await run(invoke('settings:setApiKey', { providerId: p.id, apiKey: '' }))
+    setStatus(null)
+    void refreshModels()
+  }
+  return (
+    <div className="li" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }} data-testid={`cloud-${p.id}`}>
+      <div className="row">
+        <span className={`dot ${p.hasApiKey ? (status && !status.ok ? 'error' : 'working') : 'not_configured'}`} />
+        <b style={{ fontWeight: 500, flex: 1 }}>{p.name}</b>
+        {p.hasApiKey ? <span className="chip">Key saved</span> : <span className="chip sim">No key</span>}
+      </div>
+      {p.hasApiKey ? (
+        <div className="row">
+          <button className="btn sm" disabled={busy} onClick={() => void test()}>
+            <RefreshCw className="i" /> Test
+          </button>
+          <button className="btn gh sm" onClick={() => void remove()}>Remove key</button>
+        </div>
+      ) : (
+        <form className="row" onSubmit={(e) => { e.preventDefault(); void save() }}>
+          <div className="field mono" style={{ flex: 1 }}>
+            <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Paste API key" aria-label={`${p.name} API key`} autoComplete="off" spellCheck={false} />
+          </div>
+          <button className="btn sm pri" type="submit" disabled={!key.trim()}>Save</button>
+          <button className="btn gh sm" type="button" onClick={() => void invoke('app:openExternal', { url: KEY_PAGES[p.kind] ?? '' })}>Get a key</button>
+        </form>
+      )}
+      {status && <div className={status.ok ? 't-working' : 't-error'} style={{ fontSize: 12 }}>{status.text}</div>}
+      {p.hasApiKey && (
+        <label className="row" style={{ fontSize: 12.5, alignItems: 'flex-start' }}>
+          <input type="checkbox" checked={p.allowProjectContext} style={{ marginTop: 3 }} onChange={(e) => void update({ providers: settings.providers.map((x) => (x.id === p.id ? { ...x, allowProjectContext: e.target.checked } : x)) })} />
+          <span>
+            Allow sending project files to {p.name.replace(/\s*\(.*\)/, '')}
+            <div className="fa" style={{ fontSize: 12 }}>Needed for the assistant to work on a project. Files that may hold secrets (.env, keys) are never sent.</div>
+          </span>
         </label>
       )}
     </div>

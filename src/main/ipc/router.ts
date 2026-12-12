@@ -116,6 +116,7 @@ export function registerIpc(deps: RouterDeps): void {
     'ai:status': () => s.ai.status(),
     'ai:testConnection': ({ providerId }) => s.ai.testConnection(providerId),
     'ai:models': ({ providerId }) => s.ai.models(providerId),
+    'ai:allModels': () => s.ai.allModels(),
     'ai:pull': ({ model }) => s.ai.pull(model),
     'ai:cancelPull': ({ model }) => s.ai.cancelPull(model),
     'ai:delete': ({ model }) => s.ai.remove(model),

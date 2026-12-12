@@ -148,7 +148,10 @@ export interface ProjectAnalysis {
 
 // ---------------------------------------------------------------- AI
 
-export type ProviderKind = 'ollama' | 'openai-compatible'
+export type ProviderKind = 'ollama' | 'openai-compatible' | 'openai' | 'anthropic' | 'gemini'
+
+/** Cloud providers KAIIDE knows by name. Each needs its own API key; none is required. */
+export const CLOUD_PROVIDER_KINDS = ['openai', 'anthropic', 'gemini'] as const
 
 export interface ProviderConfig {
   id: string
@@ -173,6 +176,8 @@ export interface ModelCapabilities {
 
 export interface ModelInfo {
   id: string
+  /** What to store as the chosen model: the bare name for Ollama, "providerId::name" otherwise. */
+  ref: string
   providerId: string
   name: string
   sizeBytes: number | null

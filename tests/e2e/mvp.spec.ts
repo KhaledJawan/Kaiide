@@ -159,3 +159,20 @@ test('settings: theme, language with RTL, and permission policy persist', async 
   expect(err).toMatch(/Invalid request/)
   await app.close()
 })
+
+test('cloud AI: providers are listed, off by default, and the model picker separates local from cloud', async () => {
+  const { app, page } = await launch(userData, fake.url)
+  await page.getByTestId('model-picker').first().click()
+  await expect(page.getByText('On this computer')).toBeVisible()
+  await expect(page.getByText(/add ChatGPT, Claude or Gemini/)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('ai-chip').first().click()
+  for (const id of ['openai', 'anthropic', 'gemini']) await expect(page.getByTestId(`cloud-${id}`)).toBeVisible()
+  await expect(page.getByTestId('cloud-anthropic').getByText('No key')).toBeVisible()
+  await page.getByTestId('cloud-anthropic').scrollIntoViewIfNeeded()
+  await screenshot(page, '07-cloud-ai')
+  // A cloud model can't be used until its key is saved.
+  const err = await page.evaluate(() => window.kaiide.invoke('ai:testConnection', { providerId: 'anthropic' }).then(() => null, (e: Error) => e.message))
+  expect(err).toMatch(/turned off/)
+  await app.close()
+})

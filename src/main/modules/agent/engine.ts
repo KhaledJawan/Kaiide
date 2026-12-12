@@ -284,7 +284,12 @@ export class AgentEngine {
         state.message.content = state.message.content.slice(0, stepStart) + assistantText
         this.persist(state, true)
       }
-      messages.push({ role: 'assistant', content: assistantText, ...(native && calls.length ? { toolCalls: calls } : {}) })
+      messages.push({
+        role: 'assistant',
+        content: assistantText,
+        ...(native && calls.length ? { toolCalls: calls } : {}),
+        ...(native && result.providerData !== undefined ? { providerData: result.providerData } : {})
+      })
       if (calls.length === 0) break
 
       const results: string[] = []

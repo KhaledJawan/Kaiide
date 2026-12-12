@@ -32,3 +32,17 @@ export function shortPath(p: string): string {
   const home = p.match(/^(\/Users\/[^/]+|\/home\/[^/]+|[A-Z]:\\Users\\[^\\]+)/)
   return home ? '~' + p.slice(home[0].length) : p
 }
+
+/** Display name of a stored model reference ("anthropic::claude-opus-5-5" -> "claude-opus-5-5"). */
+export function modelLabel(ref: string | null | undefined): string {
+  if (!ref) return ''
+  const i = ref.indexOf('::')
+  return i > 0 ? ref.slice(i + 2) : ref
+}
+
+/** Provider id of a stored model reference; bare names are local Ollama models. */
+export function modelProvider(ref: string | null | undefined): string {
+  if (!ref) return 'ollama'
+  const i = ref.indexOf('::')
+  return i > 0 ? ref.slice(0, i) : 'ollama'
+}

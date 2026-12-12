@@ -6,6 +6,7 @@ import { Check, X, Ban, Clock, Sparkles, RotateCcw, Eye, Hammer, ChevronRight, I
 import type { ChatMessage, ToolActivity } from '@shared/types'
 import { useApp } from '../../store/app'
 import { invoke } from '../../lib/api'
+import { modelLabel } from '../../lib/format'
 import { useT } from '../../lib/i18n'
 import { Modal, Spinner } from '../../components/ui'
 
@@ -47,7 +48,7 @@ function AssistantMessage({ m, isLast, busy }: { m: ChatMessage; isLast: boolean
         <Sparkles className="i t-accent" />
         <span style={{ color: 'var(--tx)', fontWeight: 600 }}>KAIIDE</span>
         <span>
-          · <span className="mono">{m.model}</span> · {t(m.mode[0]!.toUpperCase() + m.mode.slice(1))}
+          · <span className="mono">{modelLabel(m.model)}</span> · {t(m.mode[0]!.toUpperCase() + m.mode.slice(1))}
         </span>
         <div style={{ flex: 1 }} />
         {streaming && (

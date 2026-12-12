@@ -4,6 +4,8 @@ export interface ToolCall {
   id: string
   name: string
   arguments: Record<string, unknown>
+  /** Provider-specific data that must be sent back unchanged (e.g. Gemini thought signatures). */
+  extra?: unknown
 }
 
 export interface LlmMessage {
@@ -14,6 +16,8 @@ export interface LlmMessage {
   toolCalls?: ToolCall[]
   toolName?: string
   toolCallId?: string
+  /** The provider's raw assistant content (e.g. Claude thinking blocks), replayed unchanged within a run. */
+  providerData?: unknown
 }
 
 export interface ToolSpec {
@@ -39,6 +43,8 @@ export interface ChatResult {
   evalCount: number
   tokensPerSecond: number | null
   doneReason: string | null
+  /** Raw assistant content to replay on the next request of the same run. */
+  providerData?: unknown
 }
 
 export interface AiProvider {

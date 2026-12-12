@@ -45,6 +45,15 @@ against a real Ollama model or on macOS/Windows hardware (see "Verification").
   analyses; interrupted runs recovered on start.
 - **Settings:** models, hardware, providers, appearance, language (en/de/fa with RTL),
   permissions, agent limits, environments, privacy, shortcuts, advanced.
+- **Cloud AI (added after the MVP):** built-in OpenAI (ChatGPT), Anthropic (Claude) and Google
+  (Gemini) providers next to local Ollama, which stays the default. Claude uses the official
+  `@anthropic-ai/sdk` (streaming, native tools with eager input streaming, adaptive thinking
+  blocks replayed unchanged within a run, `effort: high` on models that accept it, server-side
+  refusal fallbacks on current models). ChatGPT and Gemini use the OpenAI-compatible Chat
+  Completions API (Gemini thought signatures on tool calls are kept and sent back). Keys live in
+  the keychain; a provider is on only with a saved key; addresses are fixed in the main process;
+  project files need explicit consent per provider; offline mode blocks all of them. Models are
+  chosen as `providerId::model`, so local and cloud models sit in one picker.
 - **Packaging:** electron-builder config for dmg/zip, NSIS, AppImage/deb.
 
 ## MVP acceptance criteria
@@ -71,13 +80,19 @@ against a real Ollama model or on macOS/Windows hardware (see "Verification").
 Run in this environment (Linux x64, Node 22, no GPU, no display, no internet access to Ollama):
 
 - `npm run typecheck` — clean (strict).
-- `npm test` — 42 unit + integration tests pass.
-- `xvfb-run -a npm run test:e2e` — 2 Playwright tests drive the real Electron app through the
-  full workflow above and the settings screens (including Persian RTL).
+- `npm test` — 54 unit + integration tests pass (including scripted Anthropic, OpenAI and Gemini
+  API doubles for the cloud providers).
+- `xvfb-run -a npm run test:e2e` — 3 Playwright tests drive the real Electron app through the
+  full workflow above, the settings screens (including Persian RTL) and the Cloud AI settings.
 - `electron-builder --linux dir` — packaged app starts, creates its database and reports that
   Ollama is not reachable.
 
 **Not verified here, needs a real machine:**
+
+- Real calls to OpenAI, Anthropic and Gemini with real keys. The request and stream formats are
+  tested against scripted doubles; model lists and model-specific options can change.
+- macOS (verified on Khaled's MacBook Pro: install, typecheck, tests, app launch). Real Ollama was
+  not installed there at the time.
 
 - A real Ollama model driving the agent. The model's replies in tests are scripted; real models
   vary in tool-calling quality. `qwen2.5-coder:7b` or larger is the suggested starting point.

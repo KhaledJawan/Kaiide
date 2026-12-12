@@ -3,15 +3,29 @@ import type { ReactNode } from 'react'
 import { useApp } from '../store/app'
 import { invoke } from '../lib/api'
 import { useT } from '../lib/i18n'
+import { modelLabel, modelProvider } from '../lib/format'
 import { Logo, Menu } from './ui'
 
 export function AiChip() {
   const status = useApp((s) => s.aiStatus)
+  const current = useApp((s) => s.currentModel())
+  const settings = useApp((s) => s.settings)
   const openSettings = useApp((s) => s.openSettings)
+  const providerId = modelProvider(current)
+  if (providerId !== 'ollama') {
+    const p = settings?.providers.find((x) => x.id === providerId)
+    const ok = Boolean(p?.enabled && p.hasApiKey)
+    return (
+      <button className="chip" style={{ cursor: 'pointer' }} title={ok ? `${p?.name ?? providerId} · cloud` : 'Add the API key in Settings'} onClick={() => openSettings('models')} data-testid="ai-chip">
+        <span className={`dot ${ok ? 'working' : 'error'}`} />
+        {(p?.name ?? providerId).replace(/\s*\(.*\)/, '')} · cloud
+      </button>
+    )
+  }
   const tone = !status ? 'not_configured' : status.reachable ? 'working' : 'error'
   const label = !status ? 'Checking Ollama…' : status.reachable ? 'Ollama · local' : 'Ollama offline'
   return (
-    <button className="chip" style={{ cursor: 'pointer' }} title={status?.error ?? (status?.version ? `Ollama ${status.version}` : '')} onClick={() => openSettings('models')}>
+    <button className="chip" style={{ cursor: 'pointer' }} title={status?.error ?? (status?.version ? `Ollama ${status.version}` : '')} onClick={() => openSettings('models')} data-testid="ai-chip">
       <span className={`dot ${tone}`} />
       {label}
     </button>
@@ -19,16 +33,33 @@ export function AiChip() {
 }
 
 export function ModelPicker({ compact = false }: { compact?: boolean }) {
-  const models = useApp((s) => s.models)
+  const models = useApp((s) => s.allModels)
+  const errors = useApp((s) => s.modelErrors)
+  const settings = useApp((s) => s.settings)
   const current = useApp((s) => s.currentModel())
   const setModel = useApp((s) => s.setModel)
   const openSettings = useApp((s) => s.openSettings)
   const refresh = useApp((s) => s.refreshModels)
-  const chatModels = models.filter((m) => !m.capabilities.embedding)
+  const local = models.filter((m) => m.providerId === 'ollama')
+  const cloudProviders = (settings?.providers ?? []).filter((p) => p.id !== 'ollama' && p.enabled)
+  const anyCloudKey = (settings?.providers ?? []).some((p) => p.kind !== 'ollama' && p.kind !== 'openai-compatible' && p.hasApiKey)
+  const row = (m: (typeof models)[number], close: () => void) => (
+    <button
+      key={m.id}
+      onClick={() => {
+        void setModel(m.ref)
+        close()
+      }}
+    >
+      <span className="mono" style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</span>
+      {m.capabilities.tools && <span className="chip">tools</span>}
+      {m.ref === current && <span className="t-accent">●</span>}
+    </button>
+  )
   return (
     <Menu
       align="end"
-      width={300}
+      width={320}
       trigger={(toggle) => (
         <button
           className={`btn gh ${compact ? 'sm' : ''}`}
@@ -40,7 +71,7 @@ export function ModelPicker({ compact = false }: { compact?: boolean }) {
         >
           <Cpu className="i" />
           <span style={{ color: current ? 'var(--tx)' : 'var(--fa)' }} className="mono">
-            {current ?? 'Choose a model'}
+            {current ? modelLabel(current) : 'Choose a model'}
           </span>
           <ChevronDown className="i" />
         </button>
@@ -48,20 +79,21 @@ export function ModelPicker({ compact = false }: { compact?: boolean }) {
     >
       {(close) => (
         <>
-          {chatModels.length === 0 && <div className="fa" style={{ padding: 8, fontSize: 12 }}>No local models found. Is Ollama running?</div>}
-          {chatModels.map((m) => (
-            <button
-              key={m.id}
-              onClick={() => {
-                void setModel(m.name)
-                close()
-              }}
-            >
-              <span className="mono" style={{ flex: 1 }}>{m.name}</span>
-              {m.capabilities.tools && <span className="chip">tools</span>}
-              {m.name === current && <span className="t-accent">●</span>}
-            </button>
-          ))}
+          <div className="lbl" style={{ padding: '6px 8px 2px' }}>On this computer</div>
+          {local.length === 0 && <div className="fa" style={{ padding: 8, fontSize: 12 }}>No local models found. Is Ollama running?</div>}
+          {local.map((m) => row(m, close))}
+          {cloudProviders.map((p) => {
+            const list = models.filter((m) => m.providerId === p.id)
+            const err = errors.find((e) => e.providerId === p.id)
+            return (
+              <div key={p.id}>
+                <div className="lbl" style={{ padding: '8px 8px 2px' }}>{p.name} · cloud</div>
+                {err && <div className="t-error" style={{ padding: '2px 8px 6px', fontSize: 12 }}>{err.error}</div>}
+                {!err && list.length === 0 && <div className="fa" style={{ padding: 8, fontSize: 12 }}>No models available.</div>}
+                {list.map((m) => row(m, close))}
+              </div>
+            )
+          })}
           <div style={{ borderTop: '1px solid var(--bd)', margin: '4px 0' }} />
           <button
             onClick={() => {
@@ -69,7 +101,7 @@ export function ModelPicker({ compact = false }: { compact?: boolean }) {
               close()
             }}
           >
-            <Download className="i" /> Manage models
+            <Download className="i" /> {anyCloudKey ? 'Manage models' : 'Manage models · add ChatGPT, Claude or Gemini'}
           </button>
         </>
       )}

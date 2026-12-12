@@ -101,6 +101,7 @@ export class OllamaProvider implements AiProvider {
       const run = running.find((r) => r.name === m.name)
       models.push({
         id: `${this.config.id}:${m.name}`,
+        ref: this.config.id === 'ollama' ? m.name : `${this.config.id}::${m.name}`,
         providerId: this.config.id,
         name: m.name,
         sizeBytes: m.size ?? null,

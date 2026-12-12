@@ -57,6 +57,9 @@ interface AppState {
   contextTags: ContextTag[]
   mode: AgentMode
   models: ModelInfo[]
+  /** Chat models from every provider that is on (local and cloud), for the model picker. */
+  allModels: ModelInfo[]
+  modelErrors: { providerId: string; name: string; error: string }[]
   aiStatus: ProviderStatus | null
   pulls: Record<string, PullProgress>
   checkpoints: Checkpoint[]
@@ -119,6 +122,8 @@ export const useApp = create<AppState>((set, get) => ({
   contextTags: [],
   mode: 'build',
   models: [],
+  allModels: [],
+  modelErrors: [],
   aiStatus: null,
   pulls: {},
   checkpoints: [],
@@ -209,6 +214,12 @@ export const useApp = create<AppState>((set, get) => ({
       }
     } catch {
       set({ models: [] })
+    }
+    try {
+      const all = await invoke('ai:allModels')
+      set({ allModels: all.models.filter((m) => !m.capabilities.embedding), modelErrors: all.errors })
+    } catch {
+      set({ allModels: get().models, modelErrors: [] })
     }
   },
 

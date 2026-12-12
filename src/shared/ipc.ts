@@ -58,7 +58,7 @@ export { recommendationSchema }
 
 const providerSchema = z.object({
   id,
-  kind: z.enum(['ollama', 'openai-compatible']),
+  kind: z.enum(['ollama', 'openai-compatible', 'openai', 'anthropic', 'gemini']),
   name: z.string().min(1).max(80),
   baseUrl: z.string().url().max(500),
   enabled: z.boolean(),
@@ -173,6 +173,7 @@ export const ipcSchemas = {
   'ai:status': z.void(),
   'ai:testConnection': z.object({ providerId: id }),
   'ai:models': z.object({ providerId: id.optional() }),
+  'ai:allModels': z.void(),
   'ai:pull': z.object({ model: z.string().min(1).max(256) }),
   'ai:cancelPull': z.object({ model: z.string().min(1).max(256) }),
   'ai:delete': z.object({ model: z.string().min(1).max(256) }),
@@ -245,6 +246,7 @@ export interface IpcOutputs {
   'ai:status': T.ProviderStatus
   'ai:testConnection': T.ProviderStatus
   'ai:models': T.ModelInfo[]
+  'ai:allModels': { models: T.ModelInfo[]; errors: { providerId: string; name: string; error: string }[] }
   'ai:pull': void
   'ai:cancelPull': void
   'ai:delete': void

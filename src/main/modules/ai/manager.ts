@@ -4,6 +4,7 @@ import { UserError } from '../../lib/errors'
 import type { SettingsService } from '../settings/settings'
 import { OllamaProvider } from './ollama'
 import { OpenAICompatibleProvider } from './openai-compatible'
+import { AnthropicProvider } from './anthropic'
 import { type AiProvider, isLoopback } from './provider'
 
 /**
@@ -22,6 +23,7 @@ export class AiManager {
 
   private build(config: ProviderConfig): AiProvider {
     if (config.kind === 'ollama') return new OllamaProvider(config)
+    if (config.kind === 'anthropic') return new AnthropicProvider(config, () => this.settings.getApiKey(config.id))
     return new OpenAICompatibleProvider(config, () => this.settings.getApiKey(config.id))
   }
 
@@ -90,6 +92,28 @@ export class AiManager {
 
   async models(providerId?: string): Promise<ModelInfo[]> {
     return this.provider(providerId).listModels()
+  }
+
+  /**
+   * Models from every provider that is switched on: local first, then cloud. A provider that
+   * fails is reported in errors instead of hiding the others. Offline mode skips remote ones.
+   */
+  async allModels(): Promise<{ models: ModelInfo[]; errors: { providerId: string; name: string; error: string }[] }> {
+    const s = this.settings.get()
+    const configs = s.providers.filter((p) => p.enabled && (!s.offlineMode || isLoopback(p.baseUrl)))
+    const results = await Promise.all(
+      configs.map(async (c) => {
+        try {
+          return { models: await this.provider(c.id).listModels(), error: null }
+        } catch (err) {
+          return { models: [] as ModelInfo[], error: { providerId: c.id, name: c.name, error: (err as Error).message } }
+        }
+      })
+    )
+    return {
+      models: results.flatMap((r) => r.models),
+      errors: results.flatMap((r) => (r.error ? [r.error] : []))
+    }
   }
 
   pull(model: string): void {
