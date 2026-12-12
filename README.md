@@ -57,6 +57,9 @@ npm install
 npm run dev          # starts Electron with hot reload
 ```
 
+If `npm run dev` says Electron failed to install (some npm 11 setups skip install scripts), run
+`node node_modules/electron/install.js` once and try again.
+
 Useful environment variables:
 
 | Variable | Purpose |

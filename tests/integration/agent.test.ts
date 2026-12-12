@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdtempSync, mkdirSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, existsSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServices, type Services } from '../../src/main/services'
@@ -204,7 +204,7 @@ describe('agent engine with a local model (Ollama protocol)', () => {
     mkdirSync(folder)
     writeFileSync(join(folder, 'index.html'), '<!doctype html><title>Old</title><h1>Hi</h1>')
     const project = await s.projects.import(folder)
-    expect(project.path).toBe(folder)
+    expect(realpathSync(project.path)).toBe(realpathSync(folder))
     const analysis = await s.projects.refreshAnalysis(project.id)
     expect(analysis.devCommand?.kind).toBe('static')
     expect(readFileSync(join(folder, 'index.html'), 'utf8')).toContain('<title>Old</title>')
