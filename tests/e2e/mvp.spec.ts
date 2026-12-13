@@ -79,7 +79,7 @@ test('MVP workflow: create, build by conversation, preview, select, change, rest
   let { app, page } = await launch(userData, fake.url)
 
   // 1-3: connected to the local model server and a model is selected automatically.
-  await expect(page.getByText('Ollama · local')).toBeVisible({ timeout: 20000 })
+  await expect(page.getByText('Local AI · ready')).toBeVisible({ timeout: 20000 })
   await expect(page.getByTestId('model-picker')).toContainText('qwen2.5-coder:7b')
   await page.evaluate((dir) => window.kaiide.invoke('settings:update', { projectsDir: dir, theme: 'dark' }), projectsDir)
   await screenshot(page, '01-projects')
@@ -163,7 +163,7 @@ test('settings: theme, language with RTL, and permission policy persist', async 
 test('cloud AI: providers are listed, off by default, and the model picker separates local from cloud', async () => {
   const { app, page } = await launch(userData, fake.url)
   await page.getByTestId('model-picker').first().click()
-  await expect(page.getByText('On this computer')).toBeVisible()
+  await expect(page.getByText('On this computer', { exact: true })).toBeVisible()
   await expect(page.getByText(/add ChatGPT, Claude or Gemini/)).toBeVisible()
   await page.keyboard.press('Escape')
   await page.getByTestId('ai-chip').first().click()
@@ -175,4 +175,16 @@ test('cloud AI: providers are listed, off by default, and the model picker separ
   const err = await page.evaluate(() => window.kaiide.invoke('ai:testConnection', { providerId: 'anthropic' }).then(() => null, (e: Error) => e.message))
   expect(err).toMatch(/turned off/)
   await app.close()
+})
+
+test('first run without any AI shows both ways to set it up', async () => {
+  const fresh = mkdtempSync(join(tmpdir(), 'kaiide-e2e-noai-'))
+  const { app, page } = await launch(fresh, 'http://127.0.0.1:9')
+  await expect(page.getByTestId('ai-setup')).toBeVisible({ timeout: 15000 })
+  await expect(page.getByTestId('ai-setup')).toContainText('Local AI')
+  await expect(page.getByTestId('ai-setup')).toContainText('Cloud AI')
+  await expect(page.getByTestId('ai-chip')).toContainText('Local AI · not running')
+  await screenshot(page, '00-first-run')
+  await app.close()
+  rmSync(fresh, { recursive: true, force: true })
 })

@@ -106,8 +106,8 @@ export function Empty({ icon: Icon = Activity, title, children }: { icon?: Lucid
 /** Feature that belongs to a later roadmap phase. Never pretends to work. */
 export function NotImplemented({ title, phase, children }: { title: string; phase: number; children?: ReactNode }) {
   return (
-    <Empty icon={Boxes} title={`${title} is not implemented yet`}>
-      <span className="chip sim" style={{ marginBottom: 6 }}>Planned · Phase {phase}</span>
+    <Empty icon={Boxes} title={`${title} is coming in a later version`}>
+      <span className="chip sim" style={{ marginBottom: 6 }} title={`Roadmap phase ${phase}`}>Not available yet</span>
       <div>{children}</div>
     </Empty>
   )

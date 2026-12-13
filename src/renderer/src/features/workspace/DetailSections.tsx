@@ -210,7 +210,7 @@ export function DetailSection({ section }: { section: ProjectSection }) {
               ))}
             </tbody>
           </table>
-          <div className="fa" style={{ padding: '8px 12px', fontSize: 12 }}>Outdated-version and advisory checks need network access and arrive in Phase 2.</div>
+          <div className="fa" style={{ padding: '8px 12px', fontSize: 12 }}>Checks for outdated or vulnerable packages are coming in a later version.</div>
         </Panel>
       )
       break
@@ -263,7 +263,7 @@ export function DetailSection({ section }: { section: ProjectSection }) {
       )}
       {later && (
         <div className="pn" style={{ padding: 12, borderStyle: 'dashed' }}>
-          <span className="chip sim">Planned · Phase {later.phase}</span> <span className="mu">{later.what}.</span>
+          <span className="chip sim" title={`Roadmap phase ${later.phase}`}>Coming later</span> <span className="mu">{later.what}.</span>
         </div>
       )}
       {!body && findings.length === 0 && section.evidence.length === 0 && <Empty title="Nothing more detected here" />}

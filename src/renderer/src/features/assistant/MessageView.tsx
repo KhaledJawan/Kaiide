@@ -210,7 +210,7 @@ function ChangesCard({ m }: { m: ChatMessage }) {
             <RotateCcw className="i" /> {t('Undo')}
           </button>
         ) : (
-          <span className="fa" style={{ fontSize: 12 }}>No checkpoint: version history is off for this project.</span>
+          <span className="fa" style={{ fontSize: 12 }}>Undo isn't available: version history is off for this project.</span>
         )}
         <div style={{ flex: 1 }} />
         <button className="btn gh sm" onClick={() => setSection('preview')}>
@@ -231,16 +231,16 @@ function ChangesCard({ m }: { m: ChatMessage }) {
                 onClick={async () => {
                   setConfirm(false)
                   await run(invoke('git:restore', { projectId, checkpointId: cp }))
-                  useApp.getState().toast('Restored the project to the checkpoint before these changes.', 'info')
+                  useApp.getState().toast('Undone. The project is back to how it was before these changes.', 'info')
                 }}
                 data-testid="confirm-undo"
               >
-                Restore checkpoint
+                Undo these changes
               </button>
             </>
           }
         >
-          <p className="mu" style={{ margin: 0 }}>The project files go back to how they were before this request. KAIIDE saves a checkpoint of the current state first, so you can redo it from History.</p>
+          <p className="mu" style={{ margin: 0 }}>The project files go back to how they were before this request. KAIIDE saves the current state first, so you can bring the changes back from Version history.</p>
         </Modal>
       )}
     </div>

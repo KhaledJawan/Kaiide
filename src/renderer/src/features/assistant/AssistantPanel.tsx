@@ -9,6 +9,14 @@ import { Menu, SECTION_ICONS } from '../../components/ui'
 import { ModelPicker } from '../../components/Header'
 import { MessageView } from './MessageView'
 import { ApprovalCard } from './ApprovalCard'
+import { AiSetupCard } from '../../components/AiSetup'
+
+const MODE_TIP: Record<AgentMode, string> = {
+  ask: 'Ask questions about your project. Nothing is changed.',
+  plan: 'Get a step-by-step plan first. Nothing is changed.',
+  build: 'The AI changes your project. You approve every change before it happens.',
+  review: 'Find problems and suggest improvements. Nothing is changed.'
+}
 
 const MODE_HINT: Record<AgentMode, string> = {
   ask: 'Discuss and understand without changing files',
@@ -103,7 +111,7 @@ export function AssistantPanel() {
       <div style={{ padding: '8px 12px', borderBottom: '1px solid var(--bd)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <div className="seg" role="tablist" aria-label="Interaction mode">
           {(['ask', 'plan', 'build', 'review'] as const).map((m) => (
-            <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)}>
+            <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? 'on' : ''} onClick={() => setMode(m)} title={MODE_TIP[m]}>
               {t(m[0]!.toUpperCase() + m.slice(1))}
             </button>
           ))}
@@ -135,6 +143,7 @@ function Welcome() {
     : ['Explain how this project is structured', 'What is missing before I can launch?', 'Start the live preview']
   return (
     <div className="mu" style={{ padding: '24px 6px', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <AiSetupCard compact />
       <div style={{ color: 'var(--tx)', fontWeight: 600 }}>What do you want to build?</div>
       <div style={{ fontSize: 12.5 }}>Describe the result you want. KAIIDE works on the real project files, asks before it changes anything, and shows the running product on the right.</div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}>
@@ -206,14 +215,15 @@ function Composer({ busy }: { busy: boolean }) {
         ))}
         <Menu
           trigger={(toggle) => (
-            <button className="chip sim" style={{ cursor: 'pointer' }} onClick={toggle}>
+            <button className="chip sim" style={{ cursor: 'pointer' }} onClick={toggle} title="Tell the AI which part of the project you mean, so it focuses there">
               <Plus className="i" style={{ width: 11 }} /> {t('Context')}
             </button>
           )}
         >
           {(close) => (
             <>
-              {sections.length === 0 && <div className="fa" style={{ padding: 8 }}>No sections detected yet</div>}
+              <div className="fa" style={{ padding: '4px 8px 6px', fontSize: 12 }}>Focus the AI on a part of the project. You can also click an element in Live Preview.</div>
+              {sections.length === 0 && <div className="fa" style={{ padding: 8 }}>No parts recognised yet</div>}
               {sections.map((s) => {
                 const Icon = SECTION_ICONS[s.id]
                 return (

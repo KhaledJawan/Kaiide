@@ -16,7 +16,8 @@ export function useSections(): ProjectSection[] {
   const processes = useApp((s) => s.processes)
   if (!analysis) return []
   const server = [...processes].reverse().find((p) => p.kind !== 'command')
-  return analysis.sections.map((sec) => {
+  // Areas from later versions are not shown as tabs: a tab should always lead somewhere useful.
+  return analysis.sections.filter((sec) => sec.implemented !== false).map((sec) => {
     if (sec.id !== 'preview' || !server) return sec
     const tone: StatusTone = server.status === 'running' ? 'working' : server.status === 'starting' || server.status === 'installing' ? 'in_progress' : server.status === 'error' ? 'error' : sec.status
     return { ...sec, status: tone, summary: server.url ?? sec.summary }

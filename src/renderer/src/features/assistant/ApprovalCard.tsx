@@ -5,13 +5,13 @@ import { useApp } from '../../store/app'
 import { useT } from '../../lib/i18n'
 
 const LEVEL: Record<ApprovalRequest['permission'], string> = {
-  read: 'Read-only',
-  edit: 'Project editing',
-  command: 'Command execution',
-  network: 'Network access',
-  browser: 'Browser interaction',
-  database: 'Database modification',
-  external: 'External action'
+  read: 'Look at the project',
+  edit: 'Change files',
+  command: 'Run commands',
+  network: 'Use the internet',
+  browser: 'Control a browser',
+  database: 'Change databases',
+  external: 'Act outside your computer'
 }
 
 export function ApprovalCard({ request: r }: { request: ApprovalRequest }) {
@@ -49,8 +49,8 @@ export function ApprovalCard({ request: r }: { request: ApprovalRequest }) {
           <Check className="i" /> {t('Approve')}
         </button>
         {!r.destructive && (
-          <button className="btn sm" onClick={() => void approve(r.id, true, true)} data-testid="approve-session" title="Approve this and similar actions until this request finishes">
-            <Check className="i" /> Approve all like this
+          <button className="btn sm" onClick={() => void approve(r.id, true, true)} data-testid="approve-session" title="Approve this and the same kind of action for the rest of this conversation. Deleting files still asks every time.">
+            <Check className="i" /> Allow for this chat
           </button>
         )}
         <button className="btn sm" onClick={() => void approve(r.id, false, false)} data-testid="reject">

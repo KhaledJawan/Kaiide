@@ -36,27 +36,41 @@ export function OverviewSection() {
   const services = processes.filter((p) => p.kind !== 'command').slice(-5).reverse()
   const findings = [...analysis.findings].sort((a, b) => sevRank(a) - sevRank(b))
   const missing = sections.filter((s) => s.status === 'not_configured' && s.implemented && s.id !== 'preview')
+  const isEmpty = analysis.technologies.length === 0 && analysis.components.length === 0 && analysis.routes.length === 0 && analysis.fileCount <= 3
 
   return (
     <div style={{ overflow: 'auto', flex: 1, padding: '16px 20px' }}>
       <SectionHeader id="overview" title={project.name}>
-        <span className="chip">{analysis.detectedType === 'unknown' ? 'Type not detected' : analysis.detectedType.replace('-', ' ')}</span>
+        {analysis.detectedType !== 'unknown' && <span className="chip">{analysis.detectedType.replace('-', ' ')}</span>}
         <span className="fa" style={{ fontSize: 12 }}>Analysed {ago(analysis.analyzedAt)} · {analysis.fileCount} files{analysis.truncated ? ' (scan limit reached)' : ''}</span>
       </SectionHeader>
       {project.description && <p className="mu" style={{ margin: '0 0 12px', maxWidth: 760 }}>{project.description}</p>}
-      <div className="row" style={{ flexWrap: 'wrap', gap: 4, marginBottom: 16 }}>
-        <span className="lbl" style={{ marginInlineEnd: 4 }}>Detected</span>
-        {analysis.technologies.length === 0 && <span className="fa">Nothing detected yet</span>}
+      {!isEmpty && <div className="row" style={{ flexWrap: 'wrap', gap: 4, marginBottom: 16 }}>
+        <span className="lbl" style={{ marginInlineEnd: 4 }} title="Technologies KAIIDE found in your project files">Built with</span>
+        {analysis.technologies.length === 0 && <span className="fa">Nothing recognised yet</span>}
         {analysis.technologies.map((tech) => (
           <span key={tech.name} className="chip" title={tech.evidence.map((e) => e.file + (e.detail ? ` (${e.detail})` : '')).join('\n')}>
             {tech.name}
             {tech.version && <span className="fa mono">{tech.version}</span>}
           </span>
         ))}
-      </div>
+      </div>}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)', gap: 14, alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {isEmpty ? (
+            <Panel title={<b>This project is empty</b>}>
+              <div className="mu" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div>Tell the assistant on the left what you want, for example "Create a one-page website for my bakery". It writes the files, asks you before each change, and starts your app here in Live Preview.</div>
+                <div>Once there is code, this page shows what the project is built with, its pages, problems KAIIDE found, and what is still missing.</div>
+                <div>
+                  <button className="btn sm pri" onClick={() => useApp.getState().setDraft('Create a one-page website for my business with a hero, services and contact section')}>
+                    Try an example request
+                  </button>
+                </div>
+              </div>
+            </Panel>
+          ) : (<>
           <Panel title={<><b>Architecture</b><span className="fa">Detected from the codebase</span></>}>
             <Architecture components={analysis.components} />
           </Panel>
@@ -82,7 +96,7 @@ export function OverviewSection() {
                             <Icon className="i mu" /> {t(s.label)}
                           </span>
                         </td>
-                        <td style={{ whiteSpace: 'nowrap' }}>{s.implemented ? <Status tone={s.status} /> : <span className="chip sim">Phase 3</span>}</td>
+                        <td style={{ whiteSpace: 'nowrap' }}>{s.implemented ? <Status tone={s.status} /> : <span className="chip sim">Coming later</span>}</td>
                         <td className="mu">{s.summary}</td>
                         <td style={{ textAlign: 'end' }}>
                           {s.implemented && (
@@ -126,11 +140,12 @@ export function OverviewSection() {
               </div>
             ))}
           </Panel>
+          </>)}
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <Panel title={<b>Active services</b>}>
-            {services.length === 0 && <div className="fa" style={{ padding: 12 }}>Nothing is running. {analysis.devCommand ? 'Use Run in the top bar or the Live Preview.' : 'No runnable entry point was found.'}</div>}
+          <Panel title={<b>Running now</b>}>
+            {services.length === 0 && <div className="fa" style={{ padding: 12 }}>Nothing is running. {analysis.devCommand ? 'Press Run app in the top bar to start it.' : 'There is nothing to run yet.'}</div>}
             {services.map((p) => (
               <div key={p.id} className="li">
                 <Status tone={p.status === 'running' ? 'working' : p.status === 'starting' ? 'in_progress' : p.status === 'error' ? 'error' : 'not_configured'} label={p.label} />
@@ -151,8 +166,8 @@ export function OverviewSection() {
               </div>
             )}
           </Panel>
-          <Panel title={<b>Missing or not configured</b>}>
-            {missing.length === 0 && <div className="fa" style={{ padding: 12 }}>Every detected area is configured.</div>}
+          {!isEmpty && <Panel title={<b>Missing or not configured</b>}>
+            {missing.length === 0 && <div className="fa" style={{ padding: 12 }}>{isEmpty ? 'Nothing to check yet.' : 'Nothing missing in the areas KAIIDE checks.'}</div>}
             {missing.map((s) => (
               <div key={s.id} className="li">
                 <Status tone="not_configured" label={t(s.label)} />
@@ -162,13 +177,12 @@ export function OverviewSection() {
                 </button>
               </div>
             ))}
-          </Panel>
+          </Panel>}
           <Panel
             title={
               <>
-                <b>
-                  <HistoryIcon className="i" style={{ verticalAlign: -2 }} /> {t('Version history')}
-                </b>
+                <HistoryIcon className="i" />
+                <b style={{ whiteSpace: 'nowrap' }}>{t('Version history')}</b>
                 {git?.isRepo && (
                   <span className="fa row" style={{ gap: 4 }}>
                     <GitBranch className="i" /> {git.branch}
@@ -179,15 +193,15 @@ export function OverviewSection() {
             extra={
               git?.isRepo ? (
                 <button className="btn gh sm" onClick={() => void run(invoke('git:createCheckpoint', { projectId: project.id, message: `Manual checkpoint ${new Date().toLocaleString()}` }))}>
-                  Save checkpoint
+                  Save version
                 </button>
               ) : null
             }
           >
-            {git && !git.gitAvailable && <div className="fa" style={{ padding: 12 }}>Git is not installed, so checkpoints are unavailable. Install Git to undo AI changes safely.</div>}
+            {git && !git.gitAvailable && <div className="fa" style={{ padding: 12 }}>Git is not installed, so KAIIDE can't save versions. Install Git to be able to undo AI changes.</div>}
             {git?.gitAvailable && !git.isRepo && (
               <div style={{ padding: 12 }}>
-                <div className="mu" style={{ marginBottom: 8 }}>Version history is off. Turn it on so KAIIDE can save a checkpoint before every AI change.</div>
+                <div className="mu" style={{ marginBottom: 8 }}>Version history is off. Turn it on so KAIIDE saves a version before every AI change and you can always go back.</div>
                 <button className="btn sm" onClick={async () => {
                   const g = await run(invoke('git:init', { projectId: project.id }))
                   if (g) useApp.setState({ git: g })
@@ -210,7 +224,7 @@ export function OverviewSection() {
               </div>
             ))}
           </Panel>
-          <Panel title={<b>Languages</b>}>
+          {!isEmpty && <Panel title={<b>Languages</b>}>
             {analysis.languages.slice(0, 8).map((l) => (
               <div key={l.name} className="li" style={{ padding: '5px 12px' }}>
                 <span style={{ flex: 1 }}>{l.name}</span>
@@ -218,7 +232,7 @@ export function OverviewSection() {
               </div>
             ))}
             {analysis.languages.length === 0 && <div className="fa" style={{ padding: 12 }}>No source files yet.</div>}
-          </Panel>
+          </Panel>}
         </div>
       </div>
       {restore && (
@@ -228,7 +242,7 @@ export function OverviewSection() {
           onConfirm={async () => {
             setRestore(null)
             const r = await run(invoke('git:restore', { projectId: project.id, checkpointId: restore }))
-            if (r) useApp.getState().toast('Checkpoint restored. A safety checkpoint of the previous state was saved.', 'info')
+            if (r) useApp.getState().toast('Version restored. The state before restoring was saved too, so you can undo this.', 'info')
           }}
         />
       )}
@@ -245,7 +259,7 @@ function RestoreDialog({ checkpointId, onClose, onConfirm }: { checkpointId: str
   }, [projectId, checkpointId])
   return (
     <Modal
-      title="Restore this checkpoint?"
+      title="Go back to this version?"
       onClose={onClose}
       footer={
         <>
@@ -259,7 +273,7 @@ function RestoreDialog({ checkpointId, onClose, onConfirm }: { checkpointId: str
       }
     >
       <p style={{ marginTop: 0 }}>{cp?.message}</p>
-      <p className="mu">Files go back to this checkpoint. KAIIDE first saves a safety checkpoint of the current state. Ignored files such as node_modules and .env are not touched.</p>
+      <p className="mu">Your project files go back to how they were in this version. KAIIDE first saves the current state, so you can undo this. Files such as node_modules and .env are not touched.</p>
       <div className="lbl" style={{ margin: '8px 0 4px' }}>Files that will change</div>
       {changes === null && <div className="fa">Comparing…</div>}
       {changes?.length === 0 && <div className="fa">No differences.</div>}
@@ -295,7 +309,7 @@ function Architecture({ components }: { components: ProjectComponent[] }) {
           </div>
         </div>
       ))}
-      <div className="fa" style={{ width: '100%', fontSize: 11.5 }}>Interactive project graph arrives in Phase 2.</div>
+      <div className="fa" style={{ width: '100%', fontSize: 11.5 }}>An interactive project map is coming in a later version.</div>
     </div>
   )
 }

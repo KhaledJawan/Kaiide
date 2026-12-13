@@ -54,6 +54,10 @@ against a real Ollama model or on macOS/Windows hardware (see "Verification").
   the keychain; a provider is on only with a saved key; addresses are fixed in the main process;
   project files need explicit consent per provider; offline mode blocks all of them. Models are
   chosen as `providerId::model`, so local and cloud models sit in one picker.
+- **UX pass:** a "Set up AI" guide wherever no model can answer (local Ollama steps or a cloud
+  key), plain wording instead of internal terms (saved versions instead of checkpoints, "Run app",
+  "Local AI · ready", permission names that say what they allow), an explanatory empty-project
+  overview, tooltips on modes and header items, and no tabs or labels for roadmap phases.
 - **Packaging:** electron-builder config for dmg/zip, NSIS, AppImage/deb.
 
 ## MVP acceptance criteria
@@ -82,8 +86,8 @@ Run in this environment (Linux x64, Node 22, no GPU, no display, no internet acc
 - `npm run typecheck` — clean (strict).
 - `npm test` — 54 unit + integration tests pass (including scripted Anthropic, OpenAI and Gemini
   API doubles for the cloud providers).
-- `xvfb-run -a npm run test:e2e` — 3 Playwright tests drive the real Electron app through the
-  full workflow above, the settings screens (including Persian RTL) and the Cloud AI settings.
+- `xvfb-run -a npm run test:e2e` — 4 Playwright tests drive the real Electron app through the
+  full workflow above, the settings screens (including Persian RTL) the Cloud AI settings and the first run without any AI.
 - `electron-builder --linux dir` — packaged app starts, creates its database and reports that
   Ollama is not reachable.
 
@@ -111,6 +115,8 @@ Run in this environment (Linux x64, Node 22, no GPU, no display, no internet acc
 - Dev-server URL detection relies on the server printing a localhost URL; a fallback probes the
   expected port.
 - Builds are unsigned.
+- Text added in the UX pass and the Cloud AI panel is English only; German and Persian show it in
+  English until translated.
 - The overview's "Missing or not configured" panel says "Every detected area is configured" when
   nothing was detected at all (wording).
 

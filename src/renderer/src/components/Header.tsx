@@ -18,14 +18,15 @@ export function AiChip() {
     return (
       <button className="chip" style={{ cursor: 'pointer' }} title={ok ? `${p?.name ?? providerId} · cloud` : 'Add the API key in Settings'} onClick={() => openSettings('models')} data-testid="ai-chip">
         <span className={`dot ${ok ? 'working' : 'error'}`} />
-        {(p?.name ?? providerId).replace(/\s*\(.*\)/, '')} · cloud
+        {(p?.name ?? providerId).replace(/.*\((.*)\).*/, '$1')} · cloud{ok ? '' : ' · no key'}
       </button>
     )
   }
   const tone = !status ? 'not_configured' : status.reachable ? 'working' : 'error'
-  const label = !status ? 'Checking Ollama…' : status.reachable ? 'Ollama · local' : 'Ollama offline'
+  const label = !status ? 'Checking local AI…' : status.reachable ? 'Local AI · ready' : 'Local AI · not running'
+  const title = !status ? '' : status.reachable ? `Ollama ${status.version ?? ''} is running on this computer` : `Ollama is not running. ${status.error ?? ''} Click to set up AI.`
   return (
-    <button className="chip" style={{ cursor: 'pointer' }} title={status?.error ?? (status?.version ? `Ollama ${status.version}` : '')} onClick={() => openSettings('models')} data-testid="ai-chip">
+    <button className="chip" style={{ cursor: 'pointer' }} title={title} onClick={() => openSettings('models')} data-testid="ai-chip">
       <span className={`dot ${tone}`} />
       {label}
     </button>
@@ -211,35 +212,37 @@ export function WorkspaceHeader() {
           </>
         )}
       </Menu>
-      <span className="chip" data-testid="runtime-chip">
+      <span className="chip" data-testid="runtime-chip" title={live?.status === 'running' ? 'Your app is running. See it in Live Preview.' : live ? 'Starting your app…' : 'Your app is not running. Press Run app to start it.'}>
         <span className={`dot ${live?.status === 'running' ? 'working' : live ? 'in_progress' : 'not_configured'}`} />
         {live?.status === 'running' ? `${t('Running')} · ${live.url?.replace(/^https?:\/\//, '').replace(/\/$/, '')}` : live ? 'Starting…' : t('Not running')}
       </span>
+      {!live && analysis?.devCommand && (
+        <button className="btn sm" onClick={() => void start()} title="Start your app so you can see it in Live Preview" data-testid="run-app">
+          <Play className="i" /> Run app
+        </button>
+      )}
       <div className="sep" />
       {git?.isRepo ? (
-        <span className="btn gh" style={{ cursor: 'default' }}>
+        <span className="btn gh" style={{ cursor: 'default' }} title={`Git branch "${git.branch ?? 'detached'}". ${git.changedFiles.length} file(s) changed since your last Git commit. KAIIDE's saved versions are separate and never touch your commits.`}>
           <GitBranch className="i" />
           <span style={{ color: 'var(--tx)' }}>{git.branch ?? 'detached'}</span>
-          {git.changedFiles.length > 0 && <span className="fa">· {git.changedFiles.length} uncommitted</span>}
+          {git.changedFiles.length > 0 && <span className="fa">· {git.changedFiles.length} changed {git.changedFiles.length === 1 ? 'file' : 'files'}</span>}
         </span>
       ) : (
         <span className="fa" style={{ fontSize: 12, paddingInline: 6 }}>No version history</span>
       )}
-      <button className="btn gh" onClick={() => setSection('overview')} title={t('Checkpoints')}>
+      <button className="btn gh" onClick={() => setSection('overview')} title="Saved versions of your project. KAIIDE saves one before every AI change, so you can always go back. Open Overview to restore one.">
         <History className="i" />
-        {checkpoints.length} {(checkpoints.length === 1 ? t('Checkpoint') : t('Checkpoints')).toLowerCase()}
+        {checkpoints.length} saved {checkpoints.length === 1 ? 'version' : 'versions'}
       </button>
       <div style={{ flex: 1 }} />
       <ModelPicker />
       <AiChip />
       <div className="sep" />
-      <button className="btn gh ib" aria-label={t('Run')} title={t('Run')} onClick={() => void start()} disabled={Boolean(live)}>
-        <Play className="i" />
-      </button>
-      <button className="btn gh ib" aria-label={t('Stop')} title={t('Stop')} disabled={!live} onClick={() => live && void run(invoke('runtime:stop', { processId: live.id }))}>
+      <button className="btn gh ib" aria-label={t('Stop')} title="Stop your app" disabled={!live} onClick={() => live && void run(invoke('runtime:stop', { processId: live.id }))}>
         <Square className="i" />
       </button>
-      <button className="btn gh ib" aria-label={t('Restart')} title={t('Restart')} disabled={!live} onClick={() => void run(invoke('runtime:restart', { projectId: project.id }))}>
+      <button className="btn gh ib" aria-label={t('Restart')} title="Restart your app" disabled={!live} onClick={() => void run(invoke('runtime:restart', { projectId: project.id }))}>
         <RotateCw className="i" />
       </button>
       <button className="btn gh ib" aria-label={t('Settings')} title={t('Settings')} onClick={() => openSettings()}>

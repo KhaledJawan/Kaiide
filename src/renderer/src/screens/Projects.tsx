@@ -9,6 +9,7 @@ import { ago, shortPath } from '../lib/format'
 import { useT } from '../lib/i18n'
 import { HeaderBar, AiChip, ModelPicker } from '../components/Header'
 import { Empty, Modal, Spinner } from '../components/ui'
+import { AiSetupCard } from '../components/AiSetup'
 
 const TYPE_LABEL: Record<ProjectType, string> = {
   website: 'Website',
@@ -112,7 +113,7 @@ export function ProjectsScreen() {
             </button>
           ))}
           <div style={{ flex: 1 }} />
-          <div className="lbl" style={{ padding: '8px 10px 6px' }}>Environment</div>
+          <div className="lbl" style={{ padding: '8px 10px 6px' }} title="Developer tools KAIIDE found on this computer">Tools on this computer</div>
           {tools === null && (
             <div className="row fa" style={{ padding: '0 10px' }}>
               <Spinner /> Detecting tools…
@@ -130,6 +131,9 @@ export function ProjectsScreen() {
         </aside>
         <main style={{ flex: 1, overflow: 'auto', padding: '24px 28px' }}>
           <h1 style={{ fontSize: 20, fontWeight: 600, margin: '0 0 16px' }}>{t('Projects')}</h1>
+          <div style={{ marginBottom: 16 }}>
+            <AiSetupCard />
+          </div>
           <div className="pn" style={{ padding: 12, marginBottom: 28 }}>
             <div className="lbl" style={{ marginBottom: 8 }}>{t('Start something new')}</div>
             <form
@@ -158,7 +162,7 @@ export function ProjectsScreen() {
                 <GitBranch className="i" /> {t('Clone Git repository')}
               </button>
               <span className="fa" style={{ fontSize: 12 }}>
-                Imports are scanned to detect sections. Nothing is changed until you approve.
+                Importing only reads your folder. Nothing is changed until you approve it.
               </span>
             </div>
           </div>

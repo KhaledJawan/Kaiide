@@ -13,13 +13,13 @@ export const DEFAULT_POLICY: PermissionPolicy = {
 }
 
 export const PERMISSION_LABELS: Record<PermissionLevel, string> = {
-  read: 'Read-only',
-  edit: 'Project editing',
-  command: 'Command execution',
-  network: 'Network access',
-  browser: 'Browser interaction',
-  database: 'Database modification',
-  external: 'External actions'
+  read: 'Look at the project',
+  edit: 'Change files',
+  command: 'Run commands',
+  network: 'Use the internet',
+  browser: 'Control a browser',
+  database: 'Change databases',
+  external: 'Act outside your computer'
 }
 
 interface Pending {
@@ -68,7 +68,7 @@ export class PermissionManager {
   async check(c: PermissionCheck): Promise<CheckOutcome> {
     const decision = this.decisionFor(c.permission)
     if (decision === 'deny') {
-      return { allowed: false, via: 'policy', reason: `${PERMISSION_LABELS[c.permission]} is turned off in Settings > Permissions.` }
+      return { allowed: false, via: 'policy', reason: `"${PERMISSION_LABELS[c.permission]}" is set to Deny in Settings > Permissions.` }
     }
     if (!c.destructive) {
       if (decision === 'allow') return { allowed: true, via: 'policy' }

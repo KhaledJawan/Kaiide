@@ -107,6 +107,8 @@ body { font-family: var(--font-sans); font-size: 13px; line-height: 1.45; color:
 input::placeholder, textarea::placeholder { color:var(--fa); }
 input[type=checkbox], input[type=radio], input[type=range] { accent-color:var(--acb); }
 textarea.ta { width:100%;resize:none;border:0;background:transparent;color:var(--tx);font:inherit;outline:none; }
+textarea.pn.ta { border:1px solid var(--bd); background:var(--s2); border-radius:4px; }
+textarea.pn.ta:focus { border-color:var(--bd2); }
 
 .md { overflow-wrap: anywhere; }
 .md p { margin: 0 0 8px; } .md p:last-child { margin-bottom: 0; }

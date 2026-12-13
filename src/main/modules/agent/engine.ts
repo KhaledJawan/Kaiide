@@ -371,7 +371,7 @@ export class AgentEngine {
         tool: tool.name,
         permission: tool.permission,
         title: activity.title,
-        detail: tool.permission === 'command' ? 'Runs on this computer with your user account. This is not a sandbox.' : tool.permission === 'edit' ? 'Changes files in this project. A checkpoint is saved first so you can undo.' : '',
+        detail: tool.permission === 'command' ? 'Runs on this computer with your user account. This is not a sandbox.' : tool.permission === 'edit' ? 'Changes files in this project. KAIIDE saves a version first, so you can undo it.' : '',
         preview,
         destructive: tool.destructive?.(input) ?? false,
         sessionKey: tool.sessionKey?.(input) ?? tool.name,

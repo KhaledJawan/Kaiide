@@ -547,13 +547,13 @@ function LanguageTab() {
 }
 
 const LEVELS: { id: PermissionLevel; label: string; detail: string }[] = [
-  { id: 'read', label: 'Read-only', detail: 'List, read and search project files; read logs and the preview.' },
-  { id: 'edit', label: 'Project editing', detail: 'Create, change and delete files inside the project. Deleting always asks.' },
-  { id: 'command', label: 'Command execution', detail: 'Run development commands and servers on this computer. Not a sandbox.' },
-  { id: 'network', label: 'Network access', detail: 'Reserved for later phases (browser agent, integrations).' },
-  { id: 'browser', label: 'Browser interaction', detail: 'Phase 4 browser agent.' },
-  { id: 'database', label: 'Database modification', detail: 'Phase 2 database tools. Read-only by default.' },
-  { id: 'external', label: 'External actions', detail: 'Submitting forms, payments, publishing. Off by default.' }
+  { id: 'read', label: 'Look at the project', detail: 'List, read and search project files, logs and the preview. Never changes anything.' },
+  { id: 'edit', label: 'Change files', detail: 'Create and change files inside the project. Deleting a file always asks.' },
+  { id: 'command', label: 'Run commands', detail: 'Install packages and start your app on this computer. Runs as you, not in a sandbox.' },
+  { id: 'network', label: 'Use the internet', detail: 'Not used yet. For features coming later.' },
+  { id: 'browser', label: 'Control a browser', detail: 'Not used yet. For the browser agent coming later.' },
+  { id: 'database', label: 'Change databases', detail: 'Not used yet. For database tools coming later.' },
+  { id: 'external', label: 'Act outside your computer', detail: 'Submitting forms, payments, publishing. Off by default.' }
 ]
 
 function PermissionsTab() {
@@ -561,7 +561,7 @@ function PermissionsTab() {
   const [cmd, setCmd] = useState('')
   return (
     <div style={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <H title="Permissions">What the AI may do without asking. High-risk actions (deleting files, Git history changes, publishing) always ask.</H>
+      <H title="Permissions">Choose what the AI may do on its own. Allow: it just does it. Ask: you approve each time (recommended). Deny: never. Risky actions such as deleting files always ask.</H>
       <Panel>
         <table className="t">
           <tbody>

@@ -360,7 +360,7 @@ export async function analyzeProject(projectId: string, root: string): Promise<P
   if (dependencies.length > 0) {
     sections.push({ id: 'dependencies', label: 'Dependencies', status: statusFor('dependencies'), summary: `${dependencies.filter((d) => !d.dev).length} runtime · ${dependencies.filter((d) => d.dev).length} dev`, implemented: true, evidence: [{ file: 'package.json' }] })
   }
-  sections.push({ id: 'memory', label: 'AI Memory', status: 'not_configured', summary: 'Planned for Phase 3 (local embeddings and project memory)', implemented: false, evidence: [] })
+  sections.push({ id: 'memory', label: 'AI Memory', status: 'not_configured', summary: 'Coming in a later version (project memory)', implemented: false, evidence: [] })
 
   // ---------------------------------------------------------------- components (seed of the Phase 2 Project Graph)
   const components: ProjectComponent[] = []
